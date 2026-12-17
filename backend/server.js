@@ -17,6 +17,11 @@ const db = require("./db");
 
 const app = express();
 const api = express.Router();
+const isVercel = Boolean(process.env.VERCEL);
+
+if (isVercel) {
+  app.set("trust proxy", 1);
+}
 
 app.use(
   helmet({
@@ -31,7 +36,9 @@ app.use(express.json());
 app.use("/api", api);
 app.use(express.static(path.join(__dirname, "../frontend/dist")));
 
-const uploads = path.join(__dirname, "uploads");
+const uploads = isVercel
+  ? path.join("/tmp", "uploads")
+  : path.join(__dirname, "uploads");
 fs.mkdirSync(uploads, { recursive: true });
 
 const upload = multer({
@@ -136,6 +143,13 @@ async function rejectExpiredPending(foods, requests) {
 }
 
 // --- Auth & Role Middleware ---
+
+api.use(
+  wrap(async (req, res, next) => {
+    await ensureReady();
+    next();
+  }),
+);
 
 const auth = wrap(async (req, res, next) => {
   let token;
@@ -635,31 +649,49 @@ app.use((err, req, res, next) => {
 
 // --- Startup ---
 
-async function start() {
-  check(
-    process.env.JWT_SECRET &&
-      process.env.ADMIN_PASSWORD &&
-      process.env.ADMIN_EMAIL,
-    500,
-    "Configure .env",
-  );
-  await db.init();
+let readyPromise = null;
 
-  const email = process.env.ADMIN_EMAIL.toLowerCase();
-  if (!(await db.all("users", { email })).length) {
-    await db.add("users", {
-      name: "Administrator",
-      email,
-      passwordHash: await bcrypt.hash(process.env.ADMIN_PASSWORD, 10),
-      role: "Admin",
+function ensureReady() {
+  if (!readyPromise) {
+    readyPromise = (async () => {
+      check(
+        process.env.JWT_SECRET &&
+          process.env.ADMIN_PASSWORD &&
+          process.env.ADMIN_EMAIL,
+        500,
+        "Configure .env",
+      );
+      await db.init();
+
+      const email = process.env.ADMIN_EMAIL.toLowerCase();
+      if (!(await db.all("users", { email })).length) {
+        await db.add("users", {
+          name: "Administrator",
+          email,
+          passwordHash: await bcrypt.hash(process.env.ADMIN_PASSWORD, 10),
+          role: "Admin",
+        });
+      }
+    })().catch((e) => {
+      readyPromise = null;
+      throw e;
     });
   }
-
-  app.listen(process.env.PORT || 3000, () => console.log("FoodRescue running"));
+  return readyPromise;
 }
 
-start().catch((e) => {
-  console.error(e.message);
-  process.exit(1);
-});
+if (require.main === module && !isVercel) {
+  ensureReady()
+    .then(() =>
+      app.listen(process.env.PORT || 3000, () =>
+        console.log("FoodRescue running"),
+      ),
+    )
+    .catch((e) => {
+      console.error(e.message);
+      process.exit(1);
+    });
+}
+
+module.exports = app;
 

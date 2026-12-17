@@ -37,12 +37,16 @@ const models = {};
 
 async function init() {
   if (mongo) {
-    await mongoose.connect(process.env.MONGO_URI);
+    if (mongoose.connection.readyState === 0) {
+      await mongoose.connect(process.env.MONGO_URI);
+    }
     for (const name of Object.keys(schemas)) {
-      models[name] = mongoose.model(
-        name,
-        new mongoose.Schema(schemas[name], { versionKey: false }),
-      );
+      models[name] =
+        mongoose.models[name] ||
+        mongoose.model(
+          name,
+          new mongoose.Schema(schemas[name], { versionKey: false }),
+        );
       await models[name].init();
     }
   } else {

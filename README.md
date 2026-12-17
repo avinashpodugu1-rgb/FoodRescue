@@ -2,6 +2,38 @@
 
 Individual academic project for sharing surplus food between donors and recipients to reduce food waste. Node 20+ required (`engines.node >= 20`).
 
+## Live Deployment
+
+- **App URL:** https://foodrescue-mauve.vercel.app
+- **Hosted on:** Vercel (Vercel Services in `vercel.json`, routing `/` to the React/Vite frontend and `/api/*` to the Express backend connected to MongoDB Atlas).
+- **Access note:** If Vercel Deployment Protection is enabled on the project, sign in with the owning Vercel account (or disable Vercel Authentication in **Project Settings → Deployment Protection** to make it public).
+
+## How to Use the Web Page
+
+1. **Register or Log In**
+   - Open the app and click **Create account** to register a new **Donor** or **Recipient** (name up to 80 characters, password 8–72 characters).
+   - Switch back to **Login** and sign in with your email and password (sessions last 2 hours; if a token expires, you are automatically signed out with `"Session expired. Please log in again."`).
+
+2. **Donor Workflow (Sharing Surplus Food)**
+   - Under **Donate food**, enter the food name, category, quantity (servings), pickup location (up to 100 characters each), and a future **Available until** date/time, then click **Save listing**.
+   - On any of your listings under **Food listings**, you can:
+     - **Edit** or **Close listing** while its status is `Available`.
+     - **Upload image** with a PNG or JPEG file under 2 MB.
+     - Search listings using the **Search food or location** input.
+   - Under **Donation requests**, see incoming requests with the requester's name (`Requested by ...`):
+     - On `Pending` requests, click **Accepted** or **Rejected**.
+     - On `Accepted` requests (which mark the listing `Reserved`), click **Collected** once picked up, or **Cancel** to cancel acceptance and return an unexpired listing back to `Available`.
+
+3. **Recipient Workflow (Claiming Food)**
+   - Browse or search unexpired `Available` listings under **Food listings**.
+   - Enter the number of **Servings** (up to the listing's quantity) and click **Request food**.
+   - Track your requests under **Donation requests**, including pickup `location` and `availableUntil` time.
+   - Click **Cancel request** on any `Pending` request you no longer need.
+
+4. **Admin Workflow (Monitoring & Reporting)**
+   - Log in with the configured `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+   - View all listings (expired `Available` listings are labeled `Expired`), close any `Available` listing if needed, review registered **Users**, and click **Download CSV report** to download `donations.csv`.
+
 ## Tech Stack
 
 - **Backend:** Node.js, Express, SQLite (`sqlite` / `sqlite3`, default) or MongoDB (`mongoose`), `bcryptjs`, `jsonwebtoken`, `multer`, `helmet`, `express-rate-limit`, `dotenv`
